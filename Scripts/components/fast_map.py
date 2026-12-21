@@ -38,6 +38,7 @@ def build_records(clinics: pd.DataFrame, analysis: pd.DataFrame, extras: dict[st
         a = analysis.loc[row.clinic_id] if row.clinic_id in analysis.index else {}
         extra = extras.get(row.clinic_id, {})
         records.append({
+            "id": str(row.clinic_id),
             "name": row.name,
             "lat": float(row.lat),
             "lon": float(row.lon),
@@ -57,7 +58,9 @@ def build_records(clinics: pd.DataFrame, analysis: pd.DataFrame, extras: dict[st
     return records
 
 
-def fast_map_html() -> str:
+def fast_map_html(search=None) -> str:
     records = build_records(load_display_clinics(), load_clinic_analysis(), _extras())
     data = json.dumps(records, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
-    return TEMPLATE.read_text(encoding="utf-8").replace("__MAP_HEAD__", map_head()).replace("__DATA__", data)
+    initial = json.dumps(search, ensure_ascii=False).replace("<", "\\u003c")
+    return (TEMPLATE.read_text(encoding="utf-8").replace("__MAP_HEAD__", map_head())
+            .replace("__INITIAL__", initial).replace("__DATA__", data))

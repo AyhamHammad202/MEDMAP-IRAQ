@@ -1,6 +1,6 @@
 import streamlit as st
 
-from components.charts import bar_chart
+from components.charts import grouped_bar
 from pages import environment
 from utils.data_loader import load_csv
 
@@ -16,7 +16,15 @@ def _render_distribution(path: str, category: str, title: str, top: int | None =
     frame = frame.dropna(subset=[category]).sort_values("total_centers", ascending=False)
     if top:
         frame = frame.head(top)
-    st.plotly_chart(bar_chart(frame, category, "total_centers", title), width="stretch")
+    st.subheader(title, anchor=False)
+    frame = frame.iloc[::-1].copy()
+    frame["label"] = frame[category].astype(str).map(lambda value: value if len(value)<21 else value[:19]+"…")
+    fig = grouped_bar(frame, "label", {"total_centers":"Clinics"}, "", horizontal=True)
+    fig.update_traces(text=frame.total_centers, textposition="outside", cliponaxis=False,customdata=frame[category],
+                      hovertemplate="%{customdata} · %{x}<extra></extra>")
+    fig.update_layout(showlegend=False, height=510, margin=dict(l=8,r=36,t=10,b=12),
+                      yaxis=dict(automargin=True),xaxis=dict(visible=False))
+    st.plotly_chart(fig,width="stretch",theme=None)
 
 
 def _render_centers() -> None:
@@ -24,7 +32,7 @@ def _render_centers() -> None:
     with by_district:
         _render_distribution("centers_by_district.csv", "district", "Centers by district")
     with by_specialty:
-        _render_distribution("centers_by_specialty.csv", "specialty", "Centers by specialty (top 12)", top=12)
+        _render_distribution("centers_by_specialty.csv", "specialty", "Top 12 specialties", top=12)
 
 
 def render() -> None:

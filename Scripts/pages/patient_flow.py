@@ -1,62 +1,44 @@
-﻿import streamlit as st
+import streamlit as st
 
-from components.cards import render_metrics
-from components.charts import bar_chart, line_chart
+from components.charts import grouped_bar
 from utils.data_loader import load_csv
 
 
-FIELDS = {
-    "simulated_arrivals": ("Patient arrivals", ""),
-    "simulated_completions": ("Patients completing service", ""),
-    "simulated_waiting_time": ("Waiting time", " min"),
-    "clinic_capacity": ("Clinic capacity", ""),
-    "capacity_utilization": ("Capacity utilization", "%"),
-}
-
-
-def render() -> None:
+def render():
     st.title("Patient Flow")
-    st.caption("Compare arrivals, completed visits and waiting times for each simulation.")
+    st.caption("Simulated visits for the clinics in each test. Choose a test to compare its clinics.")
     frame = load_csv("outputs/simulation_results.csv")
     if frame is None or frame.empty:
-        st.info("Patient-flow results are awaiting outputs/simulation_results.csv.")
+        st.info("No simulation records are available.")
         return
-
-    st.warning("SIMULATED RESULTS · Patient activity, waiting times and capacity reflect the supplied simulation.")
-    if "test" in frame:
-        tests = frame["test"].dropna().unique().tolist()
-        if tests:
-            test = st.selectbox("Simulation test", tests)
-            frame = frame.loc[frame["test"] == test]
-    if "clinic_id" in frame:
-        clinic_ids = frame["clinic_id"].dropna().astype(str).unique().tolist()
-        if clinic_ids:
-            clinic = st.selectbox("Clinic", [None, *clinic_ids],
-                                  format_func=lambda value: value or "All clinics")
-            if clinic is not None:
-                frame = frame.loc[frame["clinic_id"].astype(str) == clinic]
-
-    st.subheader("Reported patient flow")
-    snapshot = frame.iloc[-1]
-    details = [str(snapshot[field]) for field in ("clinic_id", "time")
-               if field in snapshot and snapshot.notna()[field]]
-    st.caption("Last reported record" + (" · " + " · ".join(details) if details else ""))
-    render_metrics(snapshot, FIELDS)
-
-    time_field = next((field for field in ("time", "date") if field in frame), None)
-    chart_fields = [field for field in FIELDS if field in frame and frame[field].notna().any()]
-    columns = st.columns(2)
-    for index, field in enumerate(chart_fields):
-        label, unit = FIELDS[field]
-        title = f"{label} ({unit.strip()})" if unit else label
-        if time_field:
-            figure = line_chart(frame, time_field, field, title, group="clinic_id" if "clinic_id" in frame else None)
-        else:
-            display = frame if "clinic_id" in frame else frame.assign(record=range(1, len(frame) + 1))
-            figure = bar_chart(display, "clinic_id" if "clinic_id" in frame else "record", field, title)
-        columns[index % 2].plotly_chart(figure, width="stretch")
-    if "capacity_utilization" not in chart_fields:
-        st.caption("Capacity utilization is awaiting a reported value from Student 3.")
-
-    st.subheader("Simulation results")
-    st.dataframe(frame, hide_index=True, width="stretch")
+    a, b = st.columns([1,2])
+    test = a.selectbox("Simulation", frame.test.unique(), format_func=lambda s:s.replace("_"," ").title())
+    frame = frame.loc[frame.test == test].copy()
+    names = dict(zip(frame.name + " · " + frame.district + " · " + frame.clinic_id, frame.clinic_id))
+    clinic = names.get(b.selectbox("Clinic", ["All clinics in this test",*names]))
+    if clinic is not None:
+        frame = frame.loc[frame.clinic_id == clinic]
+    arrived = frame.simulated_arrivals.sum()
+    completed = frame.simulated_completions.sum()
+    avg = frame.simulated_waiting_time.mean()
+    with st.container(key="kpis"):
+        cols = st.columns(4)
+        cols[0].metric("Arrivals", f"{arrived:,}")
+        cols[1].metric("Completed visits", f"{completed:,}")
+        cols[2].metric("Completion rate", f"{completed/arrived:.1%}" if arrived else "—")
+        cols[3].metric("Mean wait", f"{avg:.1f} min", help="Simple average of the selected clinics’ simulated waiting times.")
+    st.caption(f"{len(frame)} clinics selected. Each clinic has equal weight in the mean wait." if len(frame)>1 else "One clinic selected.")
+    st.subheader("Arrivals and completed visits")
+    sort = st.radio("Rank by", ["Most arrivals","Longest wait"], horizontal=True)
+    field = "simulated_arrivals" if sort == "Most arrivals" else "simulated_waiting_time"
+    top = frame.nlargest(10, field).iloc[::-1].copy()
+    top["label"] = top.name.str.slice(0,24) + " · " + top.clinic_id.str[-4:]
+    chart = grouped_bar(top, "label", {"simulated_arrivals":"Arrivals","simulated_completions":"Completed"}, "", horizontal=True, colors=["#9fc2d1","#00776f"])
+    chart.update_layout(height=max(240,len(top)*46+104),margin=dict(t=15,b=45,l=8,r=16),legend=dict(y=-0.12),yaxis=dict(automargin=True))
+    chart.update_traces(customdata=top.name,hovertemplate="%{customdata}<br>%{x:,}<extra>%{fullData.name}</extra>")
+    st.plotly_chart(chart,width="stretch",theme=None)
+    st.subheader("Clinic results")
+    table = frame.sort_values(field, ascending=False)[["name","district","simulated_arrivals","simulated_completions","simulated_waiting_time","travel_time_min","clinic_id"]].copy()
+    table.columns = ["Clinic","District","Arrivals","Completed","Wait (min)","Travel (min)","ID"]
+    st.dataframe(table,hide_index=True,width="stretch")
+    st.download_button("Download selected records",frame.to_csv(index=False).encode("utf-8-sig"),"patient_flow.csv","text/csv",icon=":material/download:")

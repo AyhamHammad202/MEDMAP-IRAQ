@@ -49,6 +49,7 @@ def _controls(districts: list[str]) -> tuple[ScenarioInputs, Assumptions]:
                           on_change=_match_preset, help="1.0 is the normal level of clinic visits.")
         speed_col.slider("Travel speed (× normal traffic)", 0.4, 1.2, step=0.05, key="sc_speed",
                          on_change=_match_preset, help="Below 1.0 means slower traffic, for example during a dust storm.")
+    with st.expander("Clinic closures and extra clinics"):
         closure_col, relief_col = st.columns(2)
         with closure_col:
             closed = st.multiselect("Close clinics in districts", districts, placeholder="No closures",
@@ -88,12 +89,12 @@ def _metrics(result: ScenarioResult, base: ScenarioResult) -> None:
     first = st.columns(4)
     first[0].metric("Daily clinic visits", f"{k['daily_visits']:,.0f}", _delta(k["daily_visits"], b["daily_visits"], decimals=0),
                     delta_color="off", border=True)
-    first[1].metric("System utilization", f"{k['utilization']:.0f}%", _delta(k["utilization"], b["utilization"], "%", 0),
+    first[1].metric("System utilization", f"{k['utilization']:.0f}%", _delta(k["utilization"], b["utilization"], " pp", 0),
                     delta_color="inverse", border=True, help="Visits compared with the capacity of all open clinics.")
     first[2].metric("Overloaded clinics", f"{k['overloaded_clinics']:,}", _delta(k["overloaded_clinics"], b["overloaded_clinics"], decimals=0),
                     delta_color="inverse", border=True, help="Clinics whose demand reaches or exceeds their capacity.")
-    first[3].metric("Visits at long-wait clinics", f"{k['long_wait_visit_share']:.0f}%",
-                    _delta(k["long_wait_visit_share"], b["long_wait_visit_share"], "%", 0), delta_color="inverse", border=True,
+    first[3].metric("Long-wait visits", f"{k['long_wait_visit_share']:.0f}%",
+                    _delta(k["long_wait_visit_share"], b["long_wait_visit_share"], " pp", 0), delta_color="inverse", border=True,
                     help=f"Share of visits at clinics with a mean wait over {LONG_WAIT_MINUTES} min or beyond capacity.")
     second = st.columns(4)
     second[0].metric("Average wait", f"{k['avg_wait']:.0f} min", _delta(k["avg_wait"], b["avg_wait"], " min", 0),
@@ -104,7 +105,7 @@ def _metrics(result: ScenarioResult, base: ScenarioResult) -> None:
     second[2].metric("Average visit time", f"{k['avg_total']:.0f} min", _delta(k["avg_total"], b["avg_total"], " min", 0),
                      delta_color="inverse", border=True, help="Travel plus wait.")
     second[3].metric(f"Residents within {HIGH_ACCESS_MINUTES} min", f"{k['high_access_share']:.1f}%",
-                     _delta(k["high_access_share"], b["high_access_share"], "%"), border=True,
+                     _delta(k["high_access_share"], b["high_access_share"], " pp"), border=True,
                      help="Share of Baghdad's residents who can reach an open clinic within this time.")
 
 
@@ -170,7 +171,7 @@ def _district_tab(result: ScenarioResult, base: ScenarioResult) -> None:
             "travel_min": st.column_config.NumberColumn("Travel (min)", format="%.1f"),
             "total_min": st.column_config.NumberColumn("Visit time (min)", format="%.0f"),
             "overloaded": st.column_config.NumberColumn("Overloaded clinics", format="%d"),
-            "long_wait_visit_share": st.column_config.NumberColumn("Visits at long-wait clinics %", format="%.0f"),
+            "long_wait_visit_share": st.column_config.NumberColumn("Long-wait visits %", format="%.0f"),
             "change": st.column_config.NumberColumn("Change vs baseline (min)", format="%+.1f"),
         },
     )
@@ -211,7 +212,7 @@ def _compare_tab(current: ScenarioInputs, assumptions: Assumptions, stamps: tupl
         runs["Your scenario"] = _run(current, assumptions, *stamps)
     rows = {
         "Daily visits": ("daily_visits", "{:,.0f}"), "System utilization (%)": ("utilization", "{:.0f}"),
-        "Overloaded clinics": ("overloaded_clinics", "{:,.0f}"), "Visits at long-wait clinics (%)": ("long_wait_visit_share", "{:.0f}"),
+        "Overloaded clinics": ("overloaded_clinics", "{:,.0f}"), "Long-wait visits (%)": ("long_wait_visit_share", "{:.0f}"),
         "Average wait (min)": ("avg_wait", "{:.0f}"), "Average travel (min)": ("avg_travel", "{:.1f}"),
         "Average visit time (min)": ("avg_total", "{:.0f}"), f"Residents within {HIGH_ACCESS_MINUTES} min (%)": ("high_access_share", "{:.1f}"),
         f"Residents over 30 min (%)": ("poor_access_share", "{:.1f}"), "Visits above capacity a day": ("unserved_per_day", "{:,.0f}"),
@@ -222,7 +223,7 @@ def _compare_tab(current: ScenarioInputs, assumptions: Assumptions, stamps: tupl
     chart = pd.DataFrame({"scenario": list(runs), "utilization": [r.kpis["utilization"] for r in runs.values()],
                           "long_wait": [r.kpis["long_wait_visit_share"] for r in runs.values()]})
     st.plotly_chart(grouped_bar(chart, "scenario", {"utilization": "System utilization (%)",
-                                                    "long_wait": "Visits at long-wait clinics (%)"},
+                                                    "long_wait": "Long-wait visits (%)"},
                                 "How each scenario strains the system"), width="stretch")
 
 
@@ -238,7 +239,7 @@ def _recorded_runs() -> None:
 
 
 def render() -> None:
-    st.title("Scenarios")
+    st.title("Scenario planner")
     st.caption("Test how demand, traffic, closures and new clinics change waiting, travel and access across Baghdad.")
     try:
         clinics = load_clinics()
@@ -258,13 +259,14 @@ def render() -> None:
         return
     base = _run(BASELINE, assumptions, *stamps)
 
-    st.warning("MODEL ESTIMATES · Results compare scenarios under the stated assumptions; they are not forecasts.")
+    st.caption("Model estimates • Changes are relative to a normal day under the same assumptions.")
     status, kind = _status(result.kpis)
     getattr(st, kind)(f"**System status: {status}** · {inputs.name} · "
                       f"{result.kpis['open_clinics']:,} open clinics"
                       + (f" · {result.closed_count} closed" if result.closed_count else "")
                       + (f" · {result.added_count} relief clinics added" if result.added_count else ""))
-    _metrics(result, base)
+    with st.container(key="kpis"):
+        _metrics(result, base)
     with st.container(border=True):
         st.markdown("##### What this scenario means")
         for line in _insights(result, base):

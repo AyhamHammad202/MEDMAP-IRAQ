@@ -128,19 +128,19 @@ def _location_controls() -> tuple[float, float] | None:
 
 def render() -> None:
     st.title("Clinic Map")
-    if st.toggle("Advanced view (districts, heatmap, layers)"):
+    if st.toggle("Explore district clusters, heatmaps and layers"):
         _render_advanced()
         return
     try:
-        html = fast_map_html()
+        html = fast_map_html(st.session_state.get("map_search"))
     except (OSError, ValueError) as error:
         st.error(f"Unable to load the clinic map: {error}")
         return
     # st.iframe replaces components.html in newer Streamlit releases.
     if hasattr(st, "iframe"):
-        st.iframe(html, height=820)
+        st.iframe(html, height=745)
     else:
-        components.html(html, height=820)
+        components.html(html, height=745)
 
 
 def _render_advanced() -> None:

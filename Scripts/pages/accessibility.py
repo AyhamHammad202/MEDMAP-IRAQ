@@ -34,10 +34,10 @@ def render() -> None:
             st.dataframe(table, hide_index=True, width="stretch")
 
     if routes is not None and not routes.empty:
-        st.subheader("Supplied route information")
-        table = routes.drop(columns="route_geometry", errors="ignore")
-        if len(table.columns):
-            st.dataframe(table, hide_index=True, width="stretch")
-        if {"clinic_id", "travel_time"}.issubset(routes.columns) and routes["travel_time"].notna().any():
-            st.plotly_chart(bar_chart(routes, "clinic_id", "travel_time", "Route travel time (min)"),
-                            width="stretch")
+        st.subheader("Travel time by clinic")
+        run = st.selectbox("Travel scenario", routes.test.unique(), format_func=lambda v:v.replace("_"," ").title())
+        view = routes.loc[routes.test == run].sort_values("travel_time")
+        table = view[["name","district","travel_time","distance_km","routing_method"]].copy()
+        table.columns = ["Clinic","District","Travel (min)","Distance (km)","Method"]
+        st.caption("Routes start at the simulation origin. Times are estimates for the selected scenario.")
+        st.dataframe(table, hide_index=True, width="stretch")

@@ -20,6 +20,8 @@ LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "logo.png"
 
 
 def navigate(page: str) -> None:
+    if page != "Clinic Map":
+        st.session_state.pop("map_search", None)
     st.session_state.page = page
 
 
