@@ -28,7 +28,27 @@ details{margin-top:8px}summary{cursor:pointer;color:#006e67;font-weight:600;font
 #back{background:#edf6f4;color:#006e67;border:0;margin:0;font-weight:700}
 :focus-visible{outline:3px solid #269e96;outline-offset:2px}
 @media(max-width:760px){aside{width:100%;padding:8px}#map{height:40vh;min-height:250px}.card{padding:12px}}
+body{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,38%,400px);grid-template-rows:auto minmax(0,1fr)}
+nav{grid-column:1/-1;display:flex;justify-content:center;gap:6px;background:#fff;padding:8px;direction:rtl;border-bottom:1px solid #dae7e9}
+nav button{width:auto;flex:1;max-width:170px;margin:0;border:0;padding:8px 10px;background:#eef4f5;color:#25495c;font-weight:bold}
+nav button[aria-pressed=true]{background:#006f67;color:white}
+aside{width:100%;min-height:0;overscroll-behavior:auto}
+#map{height:100%;min-height:0}
+body[data-view=list] #map,body[data-view=map] aside{display:none}
+body[data-view=list] aside,body[data-view=map] #map{grid-column:1/-1;grid-row:2/-1}
+body[data-view=list] .card{max-width:780px;margin:0 auto 10px}
+#near button{padding:13px 8px}
+#near button:after{content:"←";float:left;color:#006f67;margin-top:-30px}
+#near button small{padding-left:20px}
+#gps{min-height:44px}
+@media(max-width:760px){
+body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 36% minmax(0,1fr)}
+nav button{font-size:14px;min-height:42px}
+#map{min-height:0}
+aside{padding:6px}
+}
 </style></head><body>
+<nav aria-label="طريقة العرض"><button data-tab="both" aria-pressed="true">خريطة وقائمة</button><button data-tab="list" aria-pressed="false">القائمة</button><button data-tab="map" aria-pressed="false">الخريطة</button></nav>
 <div id="map"></div>
 <aside aria-label="دليل العيادات">
 <div id="panel" aria-live="polite"></div>
@@ -45,6 +65,16 @@ details{margin-top:8px}summary{cursor:pointer;color:#006e67;font-weight:600;font
 const D=__DATA__, $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const map=makeMap(true);
+function switchView(view){
+  document.body.dataset.view=view;
+  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===view));
+  if(view!=='list'){
+    map.invalidateSize({pan:false});
+    if(current)map.setView([current.lat,current.lon],Math.max(15,map.getZoom()),{animate:false});
+    else if($('q').value||$('spec').value||$('dist_f').value)fitResults();
+  }
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchView(b.dataset.tab));
 const dots=L.layerGroup().addTo(map);
 let me=null,pin=null,route=null,current=null,job=0;
 
@@ -59,6 +89,9 @@ function listing(){
 function refresh(){
   closeDetails(false);
   draw();nearest();listing();
+  if(document.body.dataset.view!=='list')fitResults();
+}
+function fitResults(){
   const l=shown();
   if(l.length&&($('q').value||$('dist_f').value||$('spec').value))map.fitBounds(l.map(c=>[c.lat,c.lon]),{maxZoom:15,padding:[30,30]});
 }
@@ -75,7 +108,7 @@ function closeDetails(restore=true){
   current=null;
   $('panel').replaceChildren();
   $('finder').hidden=false;
-  if(restore){$('q').focus({preventScroll:true});document.querySelector('aside').scrollTop=0}
+  if(restore){document.querySelector('aside').scrollTop=0;fitResults();if(!$('q').value&&!$('spec').value&&!$('dist_f').value)map.setView([33.315,44.366],12)}
 }
 function nearest(){
   const list=$('near'),items=shown();
@@ -113,19 +146,21 @@ function meter(label,value,color,note){
   return value===null?'':`<p style="margin:10px 0 2px">${label} <small>${note}</small></p><div class="bar"><i style="width:${value}%;background:${color}"></i></div>`;
 }
 function select(c){
+  if(document.body.dataset.view==='map')switchView('both');
   closeDetails(false);current=c;
   $('finder').hidden=true;
   focusDot=L.circleMarker([c.lat,c.lon],{radius:11,color:'#fff',weight:3,fillColor:'#db5a24',fillOpacity:1,interactive:false}).addTo(map);
   const[text,color,hours]=clinicHours(c);
   const level=c.pressure===null?'':c.pressure>=67?'مرتفع':c.pressure>=33?'متوسط':'منخفض';
   $('panel').innerHTML=`<div class="card"><button id="back">العودة إلى النتائج ←</button><h2>${esc(c.name)}</h2><small>${esc(c.spec||'الاختصاص غير مسجل')} · ${esc(c.district)}</small><br>
+  <button id="showPoint">عرض موقع العيادة على الخريطة</button>
   <span class="tag" style="color:${color}">${text}</span>
   ${c.opens&&c.closes?'<p>'+esc(hours)+'</p>':''}
   ${c.rating?'<p>التقييم '+esc(c.rating)+'</p>':''}
   ${c.phone?'<p>'+esc(c.phone)+'</p>':''}
   <a class="btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name+' '+c.district+' بغداد')}">ابحث عن التقييم والأوقات في Google</a></div>
   <div class="card"><div class="big"><div><b id="min">—</b>دقيقة</div><div><b id="dist">—</b>كم</div></div><small id="note">حدّد موقعك لعرض الطريق.</small>
-  <button id="locateNow">حدّد موقعي لحساب الطريق</button>
+  <button id="locateNow">حدّد موقعي لحساب الطريق</button><small>حساب الطريق يرسل نقطتي البداية والنهاية إلى OSRM.</small>
   <a class="btn main" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lon}&travelmode=driving">الاتجاهات عبر خرائط Google</a></div>
   <div class="card"><h2>تحليل المنطقة</h2>
   ${meter('الضغط المتوقع: '+level,c.pressure,'#e8912d','مقارنة بباقي العيادات')}
@@ -134,12 +169,13 @@ function select(c){
   <p>نحو ${c.residents===null?'—':c.residents.toLocaleString('en')} نسمة في نطاقها${c.same===null?'':`<br>${c.same} عيادة بنفس الاختصاص ضمن 3 كم`}</p>
   <small>تقديرات من بيانات السكان وليست عدد المراجعين الفعلي.</small></div>`;
   $('back').onclick=()=>closeDetails();
-  $('locateNow').onclick=()=>$('gps').click();
+  $('showPoint').onclick=()=>switchView('both');
+  $('locateNow').onclick=()=>me?showRoute():$('gps').click();
   document.querySelector('aside').scrollTop=0;
   $('back').focus({preventScroll:true});
-  map.setView([c.lat,c.lon],Math.max(15,map.getZoom()));
+  if(document.body.dataset.view!=='list')map.setView([c.lat,c.lon],Math.max(15,map.getZoom()));
 
-  showRoute();
+  if(me){$('locateNow').textContent='احسب الطريق';$('note').textContent='المسافة المباشرة '+km(c).toFixed(1)+' كم'}
 }
 async function showRoute(){
   const id=++job;
@@ -161,13 +197,20 @@ async function showRoute(){
 function locate(p){
   me=L.latLng(p);
   if(!pin){pin=L.marker(me,{draggable:true,icon:L.divIcon({className:'origin',iconSize:[20,20]})}).bindTooltip('موقعك').addTo(map);pin.on('dragend',()=>locate(pin.getLatLng()))}
-  pin.setLatLng(me);nearest();showRoute();
+  pin.setLatLng(me);nearest();
+  if(current){
+    ++job;
+    if(route){route.remove();route=null}
+    $('min').textContent=$('dist').textContent='—';
+    $('locateNow').textContent='احسب الطريق';
+    $('note').textContent='المسافة المباشرة '+km(current).toFixed(1)+' كم';
+  }
 }
 $('gps').onclick=()=>{
   const feedback=$('note')||$('msg');feedback.textContent='جاري تحديد موقعك...';
   if(!navigator.geolocation){feedback.textContent='اضغط على الخريطة لتحديد موقعك.';return}
   navigator.geolocation.getCurrentPosition(p=>{
-    locate([p.coords.latitude,p.coords.longitude]);map.setView(me,14);
+    locate([p.coords.latitude,p.coords.longitude]);map.setView(me,14);if(current&&feedback.isConnected&&feedback.id==="note")showRoute();
     $('msg').textContent=`الدقة ±${Math.round(p.coords.accuracy)} متر. إذا كانت العلامة خاطئة فاسحبها.`;
   },()=>feedback.textContent='تعذّر تحديد الموقع. انقر على الخريطة.',{enableHighAccuracy:true,timeout:15000});
 };

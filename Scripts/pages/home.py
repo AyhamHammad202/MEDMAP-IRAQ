@@ -2,6 +2,7 @@ from html import escape
 
 import streamlit as st
 from components.sidebar import navigate
+from components.layout import open_district
 from utils.data_loader import load_csv, load_display_clinics
 
 
@@ -65,16 +66,20 @@ def render():
     with st.container(key="hero"):
         st.html("""<div class="eyebrow"><span></span> Baghdad &nbsp; / &nbsp; Iraq</div>
         <h1 class="atlas-title">Find a clinic in Baghdad</h1>
-        <p class="intro">Search in Arabic or open the map to explore nearby clinics.</p>""")
+        <p class="intro"><span dir="rtl" lang="ar">ابحث عن عيادة بالاسم أو المنطقة أو الاختصاص</span></p>""")
         with st.form("clinic_search", border=False):
             field, action = st.columns([3,1], vertical_alignment="bottom")
             field.selectbox("Clinic, district or specialty", list(choices), index=None,
-                            placeholder="ابحث باسم العيادة أو المنطقة أو الاختصاص", key="finder", label_visibility="collapsed")
+                            placeholder="Clinic, district or specialty  ·  ابحث هنا", key="finder", label_visibility="collapsed")
             with action:
                 st.form_submit_button("Open map", icon=":material/map:", type="primary", width="stretch",on_click=_open_map,args=(choices,))
+    with st.container(key="shortcuts", horizontal=True, vertical_alignment="center"):
+        st.html('<span class="direct">Explore a district</span>')
+        for name in clinics.district.value_counts().head(4).index:
+            st.button(name, key="go_" + name, on_click=open_district, args=(name,))
     _overview(clinics)
     with st.container(key="analysis_links"):
         a,b = st.columns(2)
-        a.button("Compare simulated patient flow", icon=":material/monitor_heart:", width="stretch", on_click=navigate, args=("Patient Flow",))
-        b.button("Test demand and traffic scenarios", icon=":material/tune:", width="stretch", on_click=navigate, args=("Scenario",))
+        a.button("Compare patient flow", icon=":material/monitor_heart:", width="stretch", on_click=navigate, args=("Patient Flow",))
+        b.button("Try a traffic scenario", icon=":material/tune:", width="stretch", on_click=navigate, args=("Scenario",))
     st.caption("University of Baghdad  ·  College of Excellence  ·  Academic GIS project  ·  Road data © OpenStreetMap contributors")

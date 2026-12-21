@@ -1,36 +1,20 @@
 import streamlit as st
+from components.layout import heading
+from components.sidebar import navigate
 
 
-TEAM = ["Ayham", "Aya", "Yaqeen", "Nahida"]
-
-
-def render() -> None:
-    st.title("About Us")
-    st.caption("The team and the academic context behind MEDMAP IRAQ.")
-
-    st.markdown(
-        """
-        <div class="project-note">
-            MEDMAP IRAQ is an academic GIS project on the geography of clinic services,
-            healthcare accessibility, patient flow and environmental conditions in Baghdad.
-            It brings clinic records, road-network travel times and simulated patient flow
-            into one place so that gaps in service can be seen and compared.
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.write("")
-    team, supervisor, institution = st.columns(3)
-    with team, st.container(border=True, height=285):
-        st.markdown(":material/groups:")
-        st.markdown("#### Prepared by")
-        st.markdown("  \n".join(TEAM))
-    with supervisor, st.container(border=True, height=285):
-        st.markdown(":material/school:")
-        st.markdown("#### Supervisor")
-        st.markdown("Dr. Nizar")
-    with institution, st.container(border=True, height=285):
-        st.markdown(":material/account_balance:")
-        st.markdown("#### Institution")
-        st.markdown("University of Baghdad  \nCollege of Excellence  \nApplied Information Systems")
+def render():
+    heading("University of Baghdad", "Project guide", "MEDMAP IRAQ maps clinics in Baghdad and models how people reach them.")
+    for title, body, page, cta in [
+        ("Find a clinic", "Search in Arabic by district, specialty or clinic name. Select a result to see its location and directions. Confirm opening hours with the clinic before travelling.", "Clinic Map", "Find clinics"),
+        ("Read the travel map", "Points represent population samples. A missing route indicates a gap in the road model. It does not prove there is no clinic nearby.", "Accessibility", "View travel times"),
+        ("Test changes in demand", "Start with a normal day, then try peak demand or a dust storm. Waiting times and patient volumes are simulations, not live queue estimates.", "Scenario", "Try a scenario"),
+    ]:
+        with st.container(border=True):
+            st.subheader(title, anchor=False)
+            st.write(body)
+            st.button(cta, on_click=navigate, args=(page,), icon=":material/arrow_forward:")
+    st.subheader("Project team")
+    st.write("Ayham, Aya, Yaqeen and Nahida · Supervised by Dr. Nizar")
+    st.caption("University of Baghdad · College of Excellence · Applied Information Systems")
+    st.caption("Map and road data © OpenStreetMap contributors. Directions use OSRM and Google Maps. Weather observations are archived.")

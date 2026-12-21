@@ -7,13 +7,17 @@ from utils.data_loader import load_csv
 
 
 def render() -> None:
-    st.title("Healthcare Accessibility")
-    st.caption("Explore estimated travel times to the nearest health center across Baghdad.")
+    from components.layout import heading
+    heading("Road network", "Travel times", "Select a point to see its estimated travel time and population. Turn scenario boundaries on or off in the map.")
     accessibility = load_csv("outputs/accessibility_results.csv")
     routes = load_csv("outputs/routing_results.csv")
-    st.markdown('<div class="key"><b>High access</b><b>Moderate access</b><b>Unreachable</b></div>', unsafe_allow_html=True)
-    st.iframe(analytic_map("access"), height=510)
-    st.caption("Each point represents a population sample. Toggle the approximate simulation boundaries at the top right. Unreachable means no route was found in the model.")
+    if accessibility is not None and not accessibility.empty:
+        counts = accessibility.groupby("zone").sample_points.sum()
+        levels = [("High Accessibility","High access"), ("Moderate Accessibility","Moderate access"), ("Unreachable","No route")]
+        st.html('<div class="key">' + "".join(f'<b>{label} · {counts.get(zone,0):,}</b>' for zone,label in levels) + '</div>')
+    selected = st.segmented_control("Show points", ["All","High access","Moderate access","No route"], default="All",label_visibility="collapsed")
+    st.iframe(analytic_map("access", selected or "All"), height=510)
+    st.caption("The map filter only changes visible sample points. No route means the model could not connect a point to a clinic. The summary covers all points.")
 
     if accessibility is not None and not accessibility.empty:
         st.subheader("Accessibility results")

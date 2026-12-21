@@ -20,11 +20,14 @@ def map_head():
     return f"<style>{css}</style><script>{js}\n</script><script>const roads={roads};\n{common}</script>"
 
 
-def analytic_map(kind):
+def analytic_map(kind, selected="All"):
     markers = []
     zones = {}
     if kind == "access":
         frame = pd.read_csv(PROJECT_ROOT / POPULATION_POINTS_PATH)
+        if selected != "All":
+            zone = {"High access":"High Accessibility","Moderate access":"Moderate Accessibility","No route":"Unreachable"}[selected]
+            frame = frame[frame.accessibility_level == zone]
         for p in frame.itertuples():
             minutes = p.nearest_health_center_minutes
             value = f"{minutes:.1f} min" if pd.notna(minutes) and minutes < float("inf") else "No route"
@@ -40,12 +43,12 @@ def analytic_map(kind):
                 continue
             for _, row in frame.drop_duplicates(["latitude", "longitude"], keep="last").iterrows():
                 markers.append([row.latitude, row.longitude, color, f"{name.replace('_',' ').title()} · {row[field]} {unit}"])
-    data = json.dumps([markers, zones], allow_nan=False).replace("<", "\\u003c")
+    data = json.dumps([markers, zones, kind == "access"], allow_nan=False).replace("<", "\\u003c")
     return """<!doctype html><html><head><meta charset="utf-8">""" + map_head() + """
     <style>body{margin:0}#map{height:100vh;border-radius:18px}.leaflet-tooltip{font:600 12px system-ui;white-space:normal;min-width:125px}</style></head>
     <body><div id="map"></div><script>
-    const [points,zones]=""" + data + """;
-    const map=makeMap(false), coverage=points.length>100;
+    const [points,zones,coverage]=""" + data + """;
+    const map=makeMap(false);
     const group=L.featureGroup().addTo(map);
     for(const [lat,lon,color,label] of points){
       const dot=L.circleMarker([lat,lon],{radius:coverage?3.4:10,fillColor:color,fillOpacity:coverage?.72:1,color:"white",weight:coverage?.35:3}).addTo(group);
@@ -59,5 +62,5 @@ def analytic_map(kind):
       overlays[name.replaceAll('_',' ')]=poly;
       if(i===0)poly.addTo(map);
     });
-    if(Object.keys(overlays).length)L.control.layers({},overlays,{collapsed:false,position:'topright'}).addTo(map);
+    if(Object.keys(overlays).length)L.control.layers({},overlays,{collapsed:innerWidth<560,position:'topright'}).addTo(map);
     </script></body></html>"""

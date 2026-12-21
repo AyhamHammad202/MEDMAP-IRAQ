@@ -47,11 +47,11 @@ def _render_observations(title: str, path: str, fields: dict[str, tuple[str, str
         st.dataframe(frame, hide_index=True, width="stretch")
 
 
-@st.fragment(run_every="5m")
+
 def render() -> None:
     st.subheader("Environment")
     st.caption("Archived measurements from two observation points in Baghdad.")
-    st.button("Reload supplied observations", help="Read the latest weather and air-quality files from the project.")
+
     st.iframe(analytic_map("environment"), height=370)
     weather, air_quality = st.columns(2)
     with weather:

@@ -127,7 +127,8 @@ def _location_controls() -> tuple[float, float] | None:
     return origin
 
 def render() -> None:
-    st.title("Clinic Map")
+    from components.layout import heading
+    heading("Clinic finder", "Find clinics", "Search the directory or choose a point on the map. Use the list for a larger view of the results.")
     if st.toggle("Explore district clusters, heatmaps and layers"):
         _render_advanced()
         return
@@ -138,9 +139,9 @@ def render() -> None:
         return
     # st.iframe replaces components.html in newer Streamlit releases.
     if hasattr(st, "iframe"):
-        st.iframe(html, height=745)
+        st.iframe(html, height=705)
     else:
-        components.html(html, height=745)
+        components.html(html, height=705)
 
 
 def _render_advanced() -> None:

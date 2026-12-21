@@ -9,12 +9,15 @@ import streamlit as st
 NAV_ITEMS = [
     ("Home", "home"),
     ("Clinic Map", "location_on"),
-    ("Accessibility", "accessible"),
+    ("Accessibility", "route"),
     ("Patient Flow", "groups"),
-    ("Scenario", "bar_chart"),
+    ("Scenario", "tune"),
     ("Data Analysis", "analytics"),
     ("About Us", "info"),
 ]
+LABELS = {"Home":"Overview", "Clinic Map":"Find clinics", "Accessibility":"Travel times",
+          "Patient Flow":"Patient flow", "Scenario":"Scenario planner",
+          "Data Analysis":"Districts & weather", "About Us":"Project guide"}
 PAGES = [name for name, _ in NAV_ITEMS]
 LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "logo.png"
 
@@ -23,6 +26,7 @@ def navigate(page: str) -> None:
     if page != "Clinic Map":
         st.session_state.pop("map_search", None)
     st.session_state.page = page
+    st.query_params["view"] = page.lower().replace(" ", "-")
 
 
 @lru_cache(maxsize=1)
@@ -32,8 +36,11 @@ def _logo_data_uri() -> str:
 
 def render_sidebar() -> str:
     """Draw the left sidebar and return the active page name."""
-    if st.session_state.get("page") not in PAGES:
-        st.session_state.page = PAGES[0]
+    view = st.query_params.get("view")
+    if "page" not in st.session_state:
+        st.session_state.page = next((p for p in PAGES if p.lower().replace(" ", "-") == view), "Home")
+    elif st.session_state.page not in PAGES:
+        st.session_state.page = "Home"
     current = st.session_state.page
 
     with st.sidebar:
@@ -49,8 +56,11 @@ def render_sidebar() -> str:
         )
         with st.container(key="sidenav"):
             for name, icon in NAV_ITEMS:
+                if name in ("Home","Patient Flow","About Us"):
+                    group = {"Home":"Explore", "Patient Flow":"Analysis", "About Us":"Help"}[name]
+                    st.html(f'<div class="nav-label">{group}</div>')
                 st.button(
-                    name,
+                    LABELS[name],
                     key=f"nav_{name.replace(' ', '_').lower()}",
                     icon=f":material/{icon}:",
                     type="primary" if name == current else "secondary",
@@ -69,7 +79,7 @@ def render_sidebar() -> str:
             unsafe_allow_html=True,
         )
     with st.container(key="quicknav"):
-        st.selectbox("Navigate", PAGES, index=PAGES.index(current), key="jump_" + current,
+        st.selectbox("Navigate", PAGES, format_func=LABELS.get, index=PAGES.index(current), key="jump_" + current,
                      label_visibility="collapsed", on_change=_jump, args=(current,))
     return current
 

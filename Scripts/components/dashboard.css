@@ -91,3 +91,34 @@
 .st-key-kpis [data-testid=stHorizontalBlock]{flex-wrap:wrap;gap:.6rem}
 .st-key-kpis [data-testid=stColumn]{min-width:0!important;flex:1 1 45%!important}
 }
+.nav-label,.direct,.page-intro span{color:#447080;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.nav-label{color:#a9c9d0;padding:10px 14px 3px}
+.st-key-sidenav{gap:5px!important}
+.page-intro{background:linear-gradient(100deg,#fff 55%,#e1f6ef);padding:22px 26px;border-radius:18px;border:1px solid #d7e7e8}
+.page-intro span{color:#00746d}
+.page-intro h1{font-weight:750;letter-spacing:-.04em;font-size:clamp(1.85rem,3vw,2.5rem);padding:5px 0 7px;line-height:1.15;color:#102f41}
+.page-intro p{font-size:.98rem;line-height:1.5;color:#3f5c6a;max-width:730px;margin:0}
+.st-key-shortcuts{gap:8px!important}
+.direct{margin-right:8px}
+.st-key-shortcuts button{border-radius:24px!important;min-height:40px;padding:5px 18px}
+.st-key-shortcuts button p{font-weight:600}
+.st-key-hero p.intro{font-size:1.12rem}
+.st-key-quicknav{background:#f4f8f9;padding:4px 0}
+.key b{padding:7px 10px;border-radius:10px;background:#fff;border:1px solid #dce8ec}
+[data-testid=stMain] button{min-height:42px}
+[data-testid=stMain] [data-testid=stExpander] details summary{padding:14px}
+[data-testid=stMain] [data-testid=stExpander] details summary:hover{color:#006f67}
+.compare-line{display:flex;align-items:center;justify-content:space-between;gap:15px;color:#416071;padding:9px 0;border-bottom:1px solid #e3ecee}
+.compare-line b{font-size:1.24rem;color:#11394a}
+.compare-line:last-child{border:none}
+@media(max-width:760px){
+.page-intro{padding:15px}
+.page-intro p{font-size:.88rem}
+.page-intro h1{font-size:1.6rem}
+.st-key-shortcuts button{padding:4px 10px}
+.st-key-shortcuts .direct{display:none}
+.key{gap:4px}
+.key b{font-size:.75rem;padding:6px}
+.st-key-quicknav{position:sticky;top:3.5rem;z-index:10}
+.st-key-hero .intro{max-width:100%!important}
+}

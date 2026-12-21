@@ -36,12 +36,20 @@ def _match_preset() -> None:
     st.session_state.sc_preset = next((name for name, preset in PRESETS.items() if preset == values), "Custom")
 
 
+def _reset():
+    for key in list(st.session_state):
+        if key.startswith("sc_") or key == "scenario_results_view":
+            del st.session_state[key]
+
+
 def _controls(districts: list[str]) -> tuple[ScenarioInputs, Assumptions]:
     st.session_state.setdefault("sc_demand", 1.0)
     st.session_state.setdefault("sc_speed", 1.0)
     st.session_state.setdefault("sc_preset", "Normal Day")
     with st.container(border=True):
-        st.markdown("##### Scenario inputs")
+        title, reset = st.columns([3,1],vertical_alignment="center")
+        title.markdown("##### Choose a scenario")
+        reset.button("Reset",icon=":material/restart_alt:",on_click=_reset,width="stretch")
         st.segmented_control("Preset", [*PRESETS, "Custom"], key="sc_preset", on_change=_apply_preset,
                              selection_mode="single", label_visibility="collapsed")
         demand_col, speed_col = st.columns(2)
@@ -52,23 +60,23 @@ def _controls(districts: list[str]) -> tuple[ScenarioInputs, Assumptions]:
     with st.expander("Clinic closures and extra clinics"):
         closure_col, relief_col = st.columns(2)
         with closure_col:
-            closed = st.multiselect("Close clinics in districts", districts, placeholder="No closures",
+            closed = st.multiselect("Close clinics in districts", districts, key="sc_closed", placeholder="No closures",
                                     help="The busiest clinics in each district close first.")
             percent = st.slider("Share of clinics closed in those districts (%)", 0, 100, 25, step=5,
-                                disabled=not closed)
+                                key="sc_percent", disabled=not closed)
         with relief_col:
-            relief_district = st.selectbox("Add relief clinics in", [None, *districts],
+            relief_district = st.selectbox("Add relief clinics in", [None, *districts], key="sc_relief",
                                            format_func=lambda value: value or "No new clinics",
                                            help="New clinics open beside the busiest clinics of the district.")
-            relief_count = st.number_input("Number of relief clinics", 0, 100, 10, disabled=relief_district is None)
+            relief_count = st.number_input("Number of relief clinics", 0, 100, 10, key="sc_count", disabled=relief_district is None)
     with st.expander("Model assumptions"):
         st.caption("Capacity and visit rates are not measured for any clinic. These are planning assumptions; "
                    "change them to see how sensitive the results are.")
         first, second, third, fourth = st.columns(4)
-        visits = first.number_input("Visits per person a year", 0.5, 10.0, Assumptions.visits_per_person_year, 0.5)
-        servers = second.number_input("Staff stations per clinic", 1, 12, Assumptions.servers_per_clinic)
-        minutes = third.number_input("Minutes per visit", 5.0, 60.0, Assumptions.service_minutes, 5.0)
-        hours = fourth.number_input("Opening hours a day", 4.0, 16.0, Assumptions.operating_hours, 1.0)
+        visits = first.number_input("Visits per person a year", 0.5, 10.0, Assumptions.visits_per_person_year, 0.5, key="sc_visits")
+        servers = second.number_input("Staff stations per clinic", 1, 12, Assumptions.servers_per_clinic, key="sc_servers")
+        minutes = third.number_input("Minutes per visit", 5.0, 60.0, Assumptions.service_minutes, 5.0, key="sc_minutes")
+        hours = fourth.number_input("Opening hours a day", 4.0, 16.0, Assumptions.operating_hours, 1.0, key="sc_hours")
     preset = st.session_state.sc_preset
     inputs = ScenarioInputs(
         name=preset if preset in PRESETS or preset == "Custom" else "Custom",
@@ -239,8 +247,8 @@ def _recorded_runs() -> None:
 
 
 def render() -> None:
-    st.title("Scenario planner")
-    st.caption("Test how demand, traffic, closures and new clinics change waiting, travel and access across Baghdad.")
+    from components.layout import heading
+    heading("Simulation", "Scenario planner", "Choose a preset or adjust the sliders. Results update as you make changes.")
     try:
         clinics = load_clinics()
     except ValueError as error:
@@ -259,7 +267,7 @@ def render() -> None:
         return
     base = _run(BASELINE, assumptions, *stamps)
 
-    st.caption("Model estimates • Changes are relative to a normal day under the same assumptions.")
+    st.caption("Changes compare this model with a normal day. “pp” means percentage points.")
     status, kind = _status(result.kpis)
     getattr(st, kind)(f"**System status: {status}** · {inputs.name} · "
                       f"{result.kpis['open_clinics']:,} open clinics"

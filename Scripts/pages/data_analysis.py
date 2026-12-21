@@ -2,7 +2,8 @@ import streamlit as st
 
 from components.charts import grouped_bar
 from pages import environment
-from utils.data_loader import load_csv
+from utils.data_loader import load_csv, load_display_clinics
+from components.layout import heading, open_district
 
 
 SQL_DIR = "../Data/Processed/SQL_Analysis"
@@ -35,12 +36,37 @@ def _render_centers() -> None:
         _render_distribution("centers_by_specialty.csv", "specialty", "Top 12 specialties", top=12)
 
 
-def render() -> None:
-    st.title("Data Analysis")
-    st.caption("Clinic distribution and environmental conditions drawn from the project datasets.")
-    centers, environment_tab = st.tabs([":material/bar_chart: Clinic distribution",
-                                        ":material/air: Environment"])
-    with centers:
-        _render_centers()
-    with environment_tab:
+def _compare():
+    clinics = load_display_clinics()
+    districts = clinics.district.value_counts().index.tolist()
+    if len(districts) < 2:
+        st.info("Two districts are needed for comparison.")
+        return
+    left, right = st.columns(2)
+    first = left.selectbox("First district", districts)
+    second = right.selectbox("Compare with", [d for d in districts if d != first])
+    for col, name in [(left,first),(right,second)]:
+        rows = clinics[clinics.district == name]
+        known = rows[rows.specialty != "Other"]
+        with col, st.container(border=True):
+            st.html(f'<div class="compare-line">Clinics <b>{len(rows):,}</b></div>'
+                    f'<div class="compare-line">Specialties <b>{known.specialty.nunique()}</b></div>'
+                    f'<div class="compare-line">Specialty unknown <b>{len(rows)-len(known)}</b></div>')
+            st.button(f"Map · {name}", icon=":material/map:", on_click=open_district, args=(name,), width="stretch")
+    counts = clinics[clinics.specialty != "Other"].groupby(["specialty","district"]).size().unstack(fill_value=0)
+    view = counts.reindex(columns=[first,second],fill_value=0)
+    view = view.loc[view.sum(axis=1).sort_values(ascending=False).loc[lambda x:x>0].index]
+    st.subheader("Recorded specialties")
+    st.caption("Counts show listed clinics. Missing specialty records are excluded from this table.")
+    st.dataframe(view.rename_axis("Specialty"),width="stretch")
+
+
+def render():
+    heading("Baghdad", "Districts & weather", "Compare clinics across two districts, browse citywide totals or view archived observations.")
+    view = st.segmented_control("View", ["Compare districts","All districts","Weather & air"],default="Compare districts",label_visibility="collapsed")
+    if view == "Weather & air":
         environment.render()
+    elif view == "All districts":
+        _render_centers()
+    else:
+        _compare()
