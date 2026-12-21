@@ -1,38 +1,38 @@
 <!doctype html>
 <html lang="ar"><head><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MEDMAP IRAQ</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+__MAP_HEAD__
 <style>
 *{box-sizing:border-box}body{margin:0;display:flex;height:100vh;border-radius:14px;overflow:hidden;font:15px/1.7 "Segoe UI",Tahoma,sans-serif;color:#24304a;background:#f4f6fb}
 #map{flex:1}aside{width:390px;overflow:auto;padding:16px;direction:rtl}
 .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px #2430400f}
 h1{font-size:19px;margin:0 0 4px}h2{font-size:17px;margin:0}small{color:#69748c}
 input,select,button,a.btn{width:100%;padding:10px;border-radius:10px;border:1px solid #d5dbea;background:#fff;font:inherit;margin-top:8px;cursor:pointer;display:block;text-align:center;text-decoration:none;color:inherit}
-a.main{background:#1a73e8;color:#fff;border:0;font-weight:700}
+a.main{background:#00776f;color:#fff;border:0;font-weight:700}
 .big{display:flex;gap:10px;text-align:center}.big div{flex:1;background:#eef3ff;border-radius:12px;padding:8px}.big b{display:block;font-size:24px}
 .bar{height:8px;background:#e8ebf3;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%}
 .tag{display:inline-block;padding:2px 10px;border-radius:20px;background:#eef0f5;margin-top:6px}
 @media(max-width:760px){body{flex-direction:column}#map{flex:none;height:55vh}aside{width:100%;flex:1}}
+body{color:#123548;background:#edf4f4;border:1px solid #d5e5e5;border-radius:20px}aside{width:clamp(300px,32%,370px);padding:12px}.card{box-shadow:none;border:1px solid #dfe9ec;padding:16px}h1{font-size:22px}#gps{background:#006e67;color:white;border:none;font-weight:bold}#count{display:block;margin-top:9px;color:#006e67;font-weight:bold}input,select,button{background:#f6f9fa;border-color:#d5e2e6;text-align:right}button{text-align:center}button:hover{border-color:#008579}small{color:#486272}.origin{background:#2159c5;border:3px solid white;border-radius:50%;box-shadow:0 0 0 8px #2159c533}
+@media(max-width:760px){aside{width:100%}#map{height:44vh;min-height:290px}}
 </style></head><body>
 <div id="map"></div>
 <aside>
 <div class="card"><h1>عيادات بغداد</h1><small>حالة طارئة؟ اتصل بالإسعاف 122.</small>
-<button id="gps">📍 حدّد موقعي</button><small id="msg">أو انقر على الخريطة، ويمكنك سحب العلامة.</small>
-<input id="q" type="search" placeholder="🔎 ابحث باسم العيادة"><select id="dist_f"><option value="">كل المناطق</option></select><select id="spec"><option value="">كل الاختصاصات</option></select><select id="mode"><option value="">لون النقاط: موحّد</option><option value="p">لون النقاط: حسب الضغط المتوقع</option></select><small id="count"></small><div id="near"></div></div>
+<button id="gps">حدّد موقعي</button><small id="msg">أو انقر على الخريطة، ويمكنك سحب العلامة.</small>
+<input id="q" type="search" placeholder="ابحث باسم العيادة"><select id="dist_f"><option value="">كل المناطق</option></select><select id="spec"><option value="">كل الاختصاصات</option></select><select id="mode"><option value="">لون النقاط: موحّد</option><option value="p">لون النقاط: حسب الضغط المتوقع</option></select><small id="count"></small><div id="near"></div></div>
 <div id="panel"><div class="card">اضغط على أي عيادة لعرض تحليلها.</div></div>
 </aside>
 <script>
 const D=__DATA__, $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const map=L.map('map',{preferCanvas:true}).setView([33.315,44.366],12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const map=makeMap(true);
 const dots=L.layerGroup().addTo(map);
 let me=null,pin=null,route=null,current=null,job=0;
 
 function km(c){const r=Math.PI/180,x=(c.lon-me.lng)*r*Math.cos((c.lat+me.lat)*r/2),y=(c.lat-me.lat)*r;return Math.hypot(x,y)*6371}
 function shown(){const q=$('q').value.trim().toLowerCase();return D.filter(c=>(!$('spec').value||c.spec===$('spec').value)&&(!$('dist_f').value||c.district===$('dist_f').value)&&(!q||c.name.toLowerCase().includes(q)))}
-function dotColor(c){if(!$('mode').value)return'#d93a49';return c.pressure===null?'#8a93a8':c.pressure>=67?'#d93a49':c.pressure>=33?'#e8912d':'#16864a'}
+function dotColor(c){if(!$('mode').value)return'#00786f';return c.pressure===null?'#8a93a8':c.pressure>=67?'#d93a49':c.pressure>=33?'#e8912d':'#16864a'}
 function listing(){
   const l=shown();
   $('count').textContent=l.length?l.length+' عيادة'+($('mode').value?' — أحمر: مرتفع، برتقالي: متوسط، أخضر: منخفض':''):'لا توجد عيادة مطابقة.';
@@ -99,7 +99,7 @@ async function showRoute(){
     const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${me.lng},${me.lat};${current.lon},${current.lat}?overview=full&geometries=geojson`,{signal:AbortSignal.timeout(10000)});
     const r=(await res.json()).routes[0];
     if(id!==job)return;
-    route=L.geoJSON(r.geometry,{style:{color:'#1a73e8',weight:6},interactive:false}).addTo(map);
+    route=L.geoJSON(r.geometry,{style:{color:'#00776f',weight:6},interactive:false}).addTo(map);
     map.fitBounds(route.getBounds(),{padding:[40,40]});
     $('min').textContent=Math.max(1,Math.round(r.duration/60));$('dist').textContent=(r.distance/1000).toFixed(1);
     $('note').textContent='وقت تقديري بدون زحام. للزحام اضغط الزر أدناه.';
@@ -109,7 +109,7 @@ async function showRoute(){
 }
 function locate(p){
   me=L.latLng(p);
-  if(!pin){pin=L.marker(me,{draggable:true}).bindTooltip('موقعك').addTo(map);pin.on('dragend',()=>locate(pin.getLatLng()))}
+  if(!pin){pin=L.marker(me,{draggable:true,icon:L.divIcon({className:'origin',iconSize:[20,20]})}).bindTooltip('موقعك').addTo(map);pin.on('dragend',()=>locate(pin.getLatLng()))}
   pin.setLatLng(me);nearest();showRoute();
 }
 $('gps').onclick=()=>{

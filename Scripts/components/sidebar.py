@@ -40,7 +40,7 @@ def render_sidebar() -> str:
             <div class="brand">
                 <img src="{_logo_data_uri()}" alt="MEDMAP IRAQ logo">
                 <p class="brand-title">MEDMAP IRAQ</p>
-                <p class="brand-subtitle">Healthcare Accessibility System</p>
+                <p class="brand-subtitle">Baghdad • Health Atlas</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -66,4 +66,11 @@ def render_sidebar() -> str:
             """,
             unsafe_allow_html=True,
         )
+    with st.container(key="quicknav"):
+        st.selectbox("Navigate", PAGES, index=PAGES.index(current), key="jump_" + current,
+                     label_visibility="collapsed", on_change=_jump, args=(current,))
     return current
+
+
+def _jump(current):
+    navigate(st.session_state["jump_" + current])

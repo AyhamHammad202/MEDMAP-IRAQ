@@ -1,7 +1,8 @@
 """The interactive Arabic clinic map shown on the Clinic Map page.
 
 The page layout lives in fast_map.html. This module fills it with the project's
-clinic inventory and the indicators from utils.clinic_analysis.
+clinic inventory and the indicators from components.atlas import map_head
+from utils.clinic_analysis.
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from components.atlas import map_head
 from utils.clinic_analysis import load_clinic_analysis
 from utils.data_loader import CLINIC_DATA_PATH, PROJECT_ROOT, load_display_clinics
 
@@ -58,4 +60,4 @@ def build_records(clinics: pd.DataFrame, analysis: pd.DataFrame, extras: dict[st
 def fast_map_html() -> str:
     records = build_records(load_display_clinics(), load_clinic_analysis(), _extras())
     data = json.dumps(records, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
-    return TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", data)
+    return TEMPLATE.read_text(encoding="utf-8").replace("__MAP_HEAD__", map_head()).replace("__DATA__", data)

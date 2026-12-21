@@ -5,16 +5,16 @@ from components.sidebar import navigate
 
 
 FEATURE_CARDS = [
-    ("location_on", "Clinic Map", "Interactive Clinic Map", "Find clinics by name or specialty and explore their distribution."),
-    ("route", "Accessibility", "Healthcare Accessibility", "Review travel-time zones, coverage areas and supplied routes."),
-    ("monitor_heart", "Patient Flow", "Patient Flow Simulation", "Explore simulated arrivals, waiting times and capacity use."),
-    ("air", "Data Analysis", "Environmental Insights", "View reported weather, air quality and environmental layers."),
+    ("location_on", "Clinic Map", "Clinic map", "Find clinics by name or specialty and explore their distribution."),
+    ("route", "Accessibility", "Travel times", "Explore access to care across population samples."),
+    ("monitor_heart", "Patient Flow", "Patient flow", "Explore simulated arrivals, waiting times and capacity use."),
+    ("air", "Data Analysis", "Environment", "View reported weather, air quality and environmental layers."),
 ]
 
 
 def render_feature_cards() -> None:
     for column, (icon, page, title, description) in zip(st.columns(4), FEATURE_CARDS):
-        with column, st.container(border=True):
+        with column, st.container(border=True, height=260):
             st.markdown(f":material/{icon}:")
             st.markdown(f"#### {title}")
             st.caption(description)

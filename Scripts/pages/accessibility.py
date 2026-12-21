@@ -1,50 +1,19 @@
-﻿import folium
 import streamlit as st
-from streamlit_folium import st_folium
 
+from components.atlas import analytic_map
 from components.charts import bar_chart
-from components.map_components import (
-    ACCESSIBILITY_LAYERS,
-    ROUTE_COLOR,
-    add_accessibility_layers,
-    add_geojson_layer,
-    add_map_legend,
-    baghdad_map,
-)
+from components.map_components import ACCESSIBILITY_LAYERS
 from utils.data_loader import load_csv
 
 
 def render() -> None:
     st.title("Healthcare Accessibility")
-    st.caption("Travel-time, coverage and routing results supplied by the project team.")
+    st.caption("Explore estimated travel times to the nearest health center across Baghdad.")
     accessibility = load_csv("outputs/accessibility_results.csv")
     routes = load_csv("outputs/routing_results.csv")
-    route_map = baghdad_map()
-    displayed_layers = add_accessibility_layers(route_map, accessibility)
-
-    if routes is not None and not routes.empty:
-        show_routes = st.checkbox("Draw all supplied routes on the map")
-        if "clinic_id" in routes:
-            clinic_ids = routes["clinic_id"].dropna().astype(str).unique().tolist()
-            if clinic_ids:
-                selected = st.selectbox("Clinic route", [None, *clinic_ids],
-                                        format_func=lambda value: value or "All supplied routes")
-                if selected is not None:
-                    show_routes = True
-                    routes = routes.loc[routes["clinic_id"].astype(str) == selected]
-        if show_routes and "route_geometry" in routes and add_geojson_layer(
-            route_map, "Supplied routes", routes["route_geometry"].dropna().tolist(), ROUTE_COLOR,
-        ):
-            displayed_layers["Supplied routes"] = ROUTE_COLOR
-
-    if displayed_layers:
-        folium.LayerControl().add_to(route_map)
-        add_map_legend(route_map, displayed_layers)
-        st_folium(route_map, height=460, use_container_width=True,
-                  key="accessibility_map", returned_objects=[])
-        st.caption("Available map layers · " + " · ".join(displayed_layers))
-    else:
-        st.info("Travel-time zones, clinic coverage, underserved areas and route geometry are awaiting team data.")
+    st.markdown('<div class="key"><b>High access</b><b>Moderate access</b><b>Unreachable</b></div>', unsafe_allow_html=True)
+    st.iframe(analytic_map("access"), height=510)
+    st.caption("Each point represents a population sample. Toggle the approximate simulation boundaries at the top right. Unreachable means no route was found in the model.")
 
     if accessibility is not None and not accessibility.empty:
         st.subheader("Accessibility results")

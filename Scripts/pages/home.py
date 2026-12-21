@@ -10,9 +10,8 @@ def render() -> None:
         """
         <div class="hero">
             <div class="eyebrow">MEDMAP IRAQ · BAGHDAD</div>
-            <h1>Mapping healthcare across Baghdad</h1>
-            <p>Explore medical clinics, review the project team's healthcare accessibility
-            findings, and compare simulated patient flow.</p>
+            <h1>Healthcare across Baghdad</h1>
+            <p>Find a clinic, explore travel times and see how demand affects waiting times.</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -35,8 +34,8 @@ def render() -> None:
             metrics = [("Clinic records", len(clinics)), ("Mapped clinics", mapped), ("Reported specialties", specialties)]
             if districts:
                 metrics.append(("Reported districts", districts))
-            for column, (label, value) in zip(st.columns(len(metrics)), metrics):
-                column.metric(label, value, border=True)
+            for column, (label, value) in zip(st.container(key="inventory").columns(len(metrics)), metrics):
+                column.metric(label, f"{value:,}", border=True)
 
     st.subheader("Explore the dashboard")
     render_feature_cards()

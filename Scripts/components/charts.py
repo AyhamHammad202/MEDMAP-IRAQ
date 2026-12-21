@@ -5,15 +5,16 @@ import plotly.express as px
 import plotly.graph_objects as go
 
 
-PRIMARY = "#7656B5"
-TURQUOISE = "#267B78"
-COLORS = [PRIMARY, TURQUOISE, "#416C9D", "#A25383"]
+PRIMARY = "#007d75"
+TURQUOISE = "#3866a0"
+COLORS = [PRIMARY, TURQUOISE, "#c7791f", "#A25383"]
 
 
 def _style(figure: go.Figure) -> go.Figure:
     figure.update_layout(
-        plot_bgcolor="white", paper_bgcolor="white",
-        font={"color": "#29364D"}, title_font={"color": "#403568"},
+        plot_bgcolor="white", paper_bgcolor="white", bargap=.32, barcornerradius=5,
+        hoverlabel={"bgcolor":"#102f41","font_color":"white"},
+        font={"color": "#29364D"}, title_font={"color": "#103848"},
         xaxis={"gridcolor": "#ECEAF4"}, yaxis={"gridcolor": "#ECEAF4"},
         margin={"t": 55, "r": 20, "b": 50, "l": 55},
     )
@@ -31,7 +32,7 @@ def line_chart(
     frame: pd.DataFrame, x: str, y: str, title: str, group: str | None = None,
 ) -> go.Figure:
     return _style(px.line(
-        frame, x=x, y=y, title=title, markers=True, color=group,
+        frame, x=x, y=y, title=title, markers=len(frame)<50, color=group,
         color_discrete_sequence=COLORS,
         labels={x: x.replace("_", " ").title(), y: title},
     ))

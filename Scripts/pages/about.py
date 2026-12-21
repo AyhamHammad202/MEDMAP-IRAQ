@@ -22,15 +22,15 @@ def render() -> None:
 
     st.write("")
     team, supervisor, institution = st.columns(3)
-    with team, st.container(border=True, height=250):
+    with team, st.container(border=True, height=285):
         st.markdown(":material/groups:")
         st.markdown("#### Prepared by")
         st.markdown("  \n".join(TEAM))
-    with supervisor, st.container(border=True, height=250):
+    with supervisor, st.container(border=True, height=285):
         st.markdown(":material/school:")
         st.markdown("#### Supervisor")
         st.markdown("Dr. Nizar")
-    with institution, st.container(border=True, height=250):
+    with institution, st.container(border=True, height=285):
         st.markdown(":material/account_balance:")
         st.markdown("#### Institution")
         st.markdown("University of Baghdad  \nCollege of Excellence  \nApplied Information Systems")

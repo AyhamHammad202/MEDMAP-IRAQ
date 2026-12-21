@@ -127,6 +127,7 @@ def _location_controls() -> tuple[float, float] | None:
     return origin
 
 def render() -> None:
+    st.title("Clinic Map")
     if st.toggle("Advanced view (districts, heatmap, layers)"):
         _render_advanced()
         return
@@ -143,7 +144,7 @@ def render() -> None:
 
 
 def _render_advanced() -> None:
-    st.title("Medical Clinics in Baghdad")
+    st.subheader("Explore by district")
     st.caption("Click a district on the map to open its clinics, or search for a clinic by name.")
     try:
         clinics = load_display_clinics()

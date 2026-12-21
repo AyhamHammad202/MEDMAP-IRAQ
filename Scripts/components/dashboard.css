@@ -1,0 +1,49 @@
+:root{--ink:#102f41;--sea:#006f67;--edge:#dce7eb}
+[data-testid=stSidebarNav],.stAppDeployButton{display:none}
+.stApp{background:#f4f8f9;color:var(--ink)}
+[data-testid=stHeader]{background:#f4f8f9ed}
+.block-container{max-width:1510px;padding:4.4rem clamp(1rem,3.3vw,4rem) 4rem}
+[data-testid=stSidebar]{background:#102f41;color:#f3fafb;border:0}
+[data-testid=stSidebar] [data-testid=stSidebarCollapseButton] button{color:white}
+.brand{border-bottom:1px solid #ffffff25;padding:0 0 24px;margin-bottom:12px}
+.brand img{float:left;width:46px;height:46px;padding:5px;border-radius:13px;background:white;margin-right:12px}
+.brand p.brand-title{font-size:1.05rem;letter-spacing:.045em;font-weight:800;color:white;margin:0}
+.brand p.brand-subtitle{color:#a8d6d6;font-size:.78rem;margin:0}
+.st-key-sidenav [data-testid=stVerticalBlock]{gap:5px}
+.st-key-sidenav button{justify-content:flex-start!important;padding:.74rem 1rem!important;background:transparent;border:0;color:#dcebf1;border-radius:11px;box-shadow:none}
+.st-key-sidenav button p{font-weight:550;font-size:.94rem}
+.st-key-sidenav button[kind=primary],.st-key-sidenav button[data-testid=stBaseButton-primary]{color:#073e40;background:#92e7cf}
+.st-key-sidenav button:hover{background:#245064;color:white}
+.st-key-sidenav button:focus-visible{outline:3px solid #66c9bc}
+.sidebar-footer{border-top:1px solid #ffffff25;padding-top:20px;color:#b4ced8;font-size:.8rem;margin-top:2rem;line-height:1.7}
+.sidebar-footer strong{color:white}
+.hero{background:linear-gradient(90deg,#102f41 0%,#103848 43%,#10384825 78%),url("data:image/svg+xml;base64,STREET_PRINT") right center/auto 115% no-repeat,#11485a;border-radius:22px;padding:clamp(24px,3.4vw,54px)}
+.hero h1{color:white;font-size:clamp(2rem,3.6vw,3.8rem);letter-spacing:-.045em;max-width:64%;line-height:1.08;padding:14px 0}
+.hero p{color:#d2e7ed;line-height:1.55;max-width:52%;margin:0}
+.eyebrow{color:#92e7cf;letter-spacing:.14em;font-weight:700;font-size:.73rem}
+[data-testid=stHeading] h1{font-size:clamp(1.85rem,3vw,2.65rem);letter-spacing:-.04em;padding:0 0 .45rem}
+[data-testid=stHeading] h3{font-size:1.28rem;letter-spacing:-.025em;padding-top:1rem}
+[data-testid=stHeading] h4{font-size:1.08rem;line-height:1.25}
+[data-testid=stCaptionContainer] p{font-size:.92rem;color:#486373;line-height:1.55}
+[data-testid=stMetric],[data-testid=stPlotlyChart],[data-testid=stVerticalBlock][data-border=true], [data-testid=stExpander] details,.project-note{background:white;border:1px solid var(--edge);border-radius:16px;box-shadow:0 3px 8px #0f364405}
+[data-testid=stMetric]{padding:1rem 1.15rem;border-top:3px solid #38aa9c}
+[data-testid=stMetricValue]{font-size:clamp(1.55rem,2.25vw,2.35rem);font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+[data-testid=stMetricLabel] p{color:#426070;font-size:.85rem}
+[data-testid=stPlotlyChart]{overflow:hidden}
+[data-testid=stMain] [data-testid=stMarkdownContainer] [data-testid=stIconMaterial]{font-size:1.65rem;color:var(--sea);background:#ddf5ef;padding:.6rem;border-radius:12px}
+[data-testid=stMain] button[kind=secondary]{border:1px solid #b6d9d6;border-radius:10px;background:white;color:var(--sea)}
+[data-testid=stMain] button[kind=secondary]:hover{background:#dcf5ef}
+.project-note{padding:1.3rem 1.6rem;font-size:.95rem;line-height:1.7;color:#375764}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.85rem}
+.key b:before{content:"";display:inline-block;background:#008579;border-radius:100%;width:10px;height:10px;margin-right:7px}
+.key b:nth-child(2):before{background:#cb7b04}.key b:nth-child(3):before{background:#c63758}
+.st-key-quicknav{display:none}
+@media(max-width:900px){
+.st-key-quicknav{display:block}
+.block-container{padding:3.9rem 1rem 3rem}
+.hero{background:linear-gradient(90deg,#102f41fa,#102f41ba),url("data:image/svg+xml;base64,STREET_PRINT") center/cover,#11485a}
+.hero h1,.hero p{max-width:100%}
+.st-key-inventory [data-testid=stHorizontalBlock]{flex-wrap:wrap;gap:.65rem}
+.st-key-inventory [data-testid=stColumn]{min-width:0!important;flex:1 1 44%!important;width:46%!important}
+[data-testid=stMetric]{padding:.8rem}
+}

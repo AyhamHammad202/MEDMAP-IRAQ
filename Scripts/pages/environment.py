@@ -1,11 +1,11 @@
-import folium
+from components.atlas import analytic_map
 import pandas as pd
 import streamlit as st
-from streamlit_folium import st_folium
+
 
 from components.cards import render_metrics
 from components.charts import line_chart
-from components.map_components import add_environment_layers, add_map_legend, baghdad_map
+
 from utils.data_loader import load_csv
 
 
@@ -50,21 +50,12 @@ def _render_observations(title: str, path: str, fields: dict[str, tuple[str, str
 @st.fragment(run_every="5m")
 def render() -> None:
     st.subheader("Environment")
-    st.caption("Weather and air-quality observations supplied by Student 1 · Reloaded every 5 minutes.")
+    st.caption("Archived measurements from two observation points in Baghdad.")
     st.button("Reload supplied observations", help="Read the latest weather and air-quality files from the project.")
+    st.iframe(analytic_map("environment"), height=370)
     weather, air_quality = st.columns(2)
     with weather:
         _render_observations("Weather", "data/weather.csv", WEATHER)
     with air_quality:
         _render_observations("Air quality", "data/air_quality.csv", AIR_QUALITY)
 
-    environment_map = baghdad_map()
-    legend = add_environment_layers(environment_map)
-    st.subheader("Environmental map layers")
-    if legend:
-        folium.LayerControl().add_to(environment_map)
-        add_map_legend(environment_map, legend)
-        st_folium(environment_map, height=420, use_container_width=True,
-                  key="environment_map", returned_objects=[])
-    else:
-        st.info("Environmental map layers are awaiting weather or air-quality GeoJSON.")

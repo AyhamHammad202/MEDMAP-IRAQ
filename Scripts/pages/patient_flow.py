@@ -16,7 +16,7 @@ FIELDS = {
 
 def render() -> None:
     st.title("Patient Flow")
-    st.caption("Simulated results supplied by Student 3.")
+    st.caption("Compare arrivals, completed visits and waiting times for each simulation.")
     frame = load_csv("outputs/simulation_results.csv")
     if frame is None or frame.empty:
         st.info("Patient-flow results are awaiting outputs/simulation_results.csv.")
