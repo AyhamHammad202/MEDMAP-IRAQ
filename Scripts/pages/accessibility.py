@@ -13,14 +13,14 @@ def render() -> None:
     routes = load_csv("outputs/routing_results.csv")
     if accessibility is not None and not accessibility.empty:
         counts = accessibility.groupby("zone").sample_points.sum()
-        levels = [("High Accessibility","High access"), ("Moderate Accessibility","Moderate access"), ("Unreachable","No route")]
+        levels = [("High Accessibility","Up to 15 min"), ("Moderate Accessibility","Over 15 to 30 min"), ("Unreachable","No route")]
         st.html('<div class="key">' + "".join(f'<b>{label} · {counts.get(zone,0):,}</b>' for zone,label in levels) + '</div>')
-    selected = st.segmented_control("Show points", ["All","High access","Moderate access","No route"], default="All",label_visibility="collapsed")
+    selected = st.segmented_control("Show points", ["All","High access","Moderate access","No route"], format_func=lambda v: {"High access":"≤ 15 min","Moderate access":"15–30 min"}.get(v,v), default="All",label_visibility="collapsed")
     st.iframe(analytic_map("access", selected or "All"), height=510)
-    st.caption("The map filter only changes visible sample points. No route means the model could not connect a point to a clinic. The summary covers all points.")
+    st.caption("Counts refer to sampled locations. The model found no road connection for points marked “No route”. The summary below includes every point.")
 
     if accessibility is not None and not accessibility.empty:
-        st.subheader("Accessibility results")
+        st.subheader("Citywide summary")
         categories = next((field for field in ("area", "zone", "clinic_id") if field in accessibility), None)
         metrics = {
             "travel_time": "Travel time (min)", "coverage_area": "Coverage area",
@@ -33,7 +33,10 @@ def render() -> None:
             metric = st.selectbox("Accessibility metric", available, format_func=metrics.get)
             st.plotly_chart(bar_chart(accessibility, categories, metric, metrics[metric]), width="stretch")
         geometry_fields = [field for _, _, field, _ in ACCESSIBILITY_LAYERS]
-        table = accessibility.drop(columns=geometry_fields, errors="ignore")
+        table = accessibility.drop(columns=geometry_fields, errors="ignore").copy()
+        if "estimated_population" in table:
+            table["estimated_population"] = table.estimated_population.round().astype("Int64")
+        table.rename(columns={"zone":"Access level","estimated_population":"Estimated residents","sample_points":"Sample points"}, inplace=True)
         if len(table.columns):
             st.dataframe(table, hide_index=True, width="stretch")
 

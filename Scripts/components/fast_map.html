@@ -47,6 +47,18 @@ nav button{font-size:14px;min-height:42px}
 #map{min-height:0}
 aside{padding:6px}
 }
+#trip[hidden]{display:none}
+#near button{padding:14px 9px;border-radius:10px;border:1px solid #e1ebec;margin:7px 0;background:#fbfdfd}
+#near button:focus-visible,#near button:hover{background:#e3f6ef}
+#near button small{margin-top:4px}
+#count{font-size:15px}
+#panel h2{font-size:21px;line-height:1.5}
+#panel .main{font-weight:700;margin:14px 0 4px}
+#panel summary{margin:0;font-size:16px}
+#panel .tag{background:#edf4f6}
+#panel #back{text-align:right}
+#trip div{background:#e8f7f2;color:#065b53}
+#msg,#note{display:block;padding-top:6px}
 </style></head><body>
 <nav aria-label="طريقة العرض"><button data-tab="both" aria-pressed="true">خريطة وقائمة</button><button data-tab="list" aria-pressed="false">القائمة</button><button data-tab="map" aria-pressed="false">الخريطة</button></nav>
 <div id="map"></div>
@@ -54,7 +66,7 @@ aside{padding:6px}
 <div id="panel" aria-live="polite"></div>
 <div id="finder">
 <div class="card"><div class="row"><h1>عيادات بغداد</h1><button id="reset">مسح الفلاتر</button></div>
-<input id="q" type="search" aria-label="ابحث باسم العيادة" placeholder="ابحث باسم العيادة">
+<input id="q" type="search" aria-label="ابحث بالاسم أو المنطقة أو الاختصاص" placeholder="ابحث بالاسم أو المنطقة أو الاختصاص">
 <div class="filters"><select id="dist_f" aria-label="المنطقة"><option value="">كل المناطق</option></select><select id="spec" aria-label="الاختصاص"><option value="">كل الاختصاصات</option></select></div>
 <button id="gps">اعرض الأقرب لموقعي</button><small id="msg">أو اضغط على الخريطة لتحديد موقعك.</small>
 <details><summary>إعدادات الخريطة</summary><select id="mode" aria-label="لون النقاط"><option value="">لون النقاط: موحّد</option><option value="p">لون النقاط: حسب الضغط المتوقع</option></select></details></div>
@@ -80,7 +92,7 @@ let me=null,pin=null,route=null,current=null,job=0;
 
 function km(c){const r=Math.PI/180,x=(c.lon-me.lng)*r*Math.cos((c.lat+me.lat)*r/2),y=(c.lat-me.lat)*r;return Math.hypot(x,y)*6371}
 const normalize=s=>s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ـً-ْ]/g,'').trim();
-function shown(){const q=normalize($('q').value);return D.filter(c=>(!$('spec').value||c.spec===$('spec').value)&&(!$('dist_f').value||c.district===$('dist_f').value)&&(!q||normalize(c.name).includes(q)))}
+function shown(){const q=normalize($('q').value);return D.filter(c=>(!$('spec').value||c.spec===$('spec').value)&&(!$('dist_f').value||c.district===$('dist_f').value)&&(!q||q.split(/\s+/).every(word=>normalize([c.name,c.district,c.spec].join(' ')).includes(word))))}
 function dotColor(c){if(!$('mode').value)return'#00786f';return c.pressure===null?'#8a93a8':c.pressure>=67?'#d93a49':c.pressure>=33?'#e8912d':'#16864a'}
 function listing(){
   const l=shown();
@@ -100,7 +112,7 @@ function draw(){
   shown().forEach(c=>L.circleMarker([c.lat,c.lon],{radius:6,color:'#fff',weight:1.5,fillColor:dotColor(c),fillOpacity:1,bubblingMouseEvents:false})
     .bindTooltip(esc(c.name)).on('click',()=>select(c)).addTo(dots));
 }
-let focusDot=null;
+let focusDot=null, savedScroll=0, previousResult=null;
 function closeDetails(restore=true){
   ++job;
   if(route){route.remove();route=null}
@@ -108,13 +120,17 @@ function closeDetails(restore=true){
   current=null;
   $('panel').replaceChildren();
   $('finder').hidden=false;
-  if(restore){document.querySelector('aside').scrollTop=0;fitResults();if(!$('q').value&&!$('spec').value&&!$('dist_f').value)map.setView([33.315,44.366],12)}
+  if(restore){document.querySelector('aside').scrollTop=savedScroll;if(previousResult?.isConnected)previousResult.focus({preventScroll:true});fitResults();if(!$('q').value&&!$('spec').value&&!$('dist_f').value)map.setView([33.315,44.366],12)}
 }
 function nearest(){
   const list=$('near'),items=shown();
   list.replaceChildren();
   if(me)items.sort((a,b)=>km(a)-km(b));
-  if(!items.length)return;
+  if(!items.length){
+    const clear=document.createElement('button');
+    clear.textContent='مسح البحث وعرض كل العيادات';
+    clear.onclick=()=>$('reset').click();list.append(clear);return;
+  }
   if(me)list.append('مرتبة حسب المسافة المباشرة');
   let index=0;
   function more(){
@@ -147,27 +163,32 @@ function meter(label,value,color,note){
 }
 function select(c){
   if(document.body.dataset.view==='map')switchView('both');
+  if(!current){
+    savedScroll=document.querySelector('aside').scrollTop;
+    previousResult=$('near').contains(document.activeElement)?document.activeElement:null;
+  }
   closeDetails(false);current=c;
   $('finder').hidden=true;
   focusDot=L.circleMarker([c.lat,c.lon],{radius:11,color:'#fff',weight:3,fillColor:'#db5a24',fillOpacity:1,interactive:false}).addTo(map);
   const[text,color,hours]=clinicHours(c);
   const level=c.pressure===null?'':c.pressure>=67?'مرتفع':c.pressure>=33?'متوسط':'منخفض';
   $('panel').innerHTML=`<div class="card"><button id="back">العودة إلى النتائج ←</button><h2>${esc(c.name)}</h2><small>${esc(c.spec||'الاختصاص غير مسجل')} · ${esc(c.district)}</small><br>
+  <a class="btn main" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lon}&travelmode=driving">الاتجاهات عبر خرائط Google</a>
   <button id="showPoint">عرض موقع العيادة على الخريطة</button>
   <span class="tag" style="color:${color}">${text}</span>
   ${c.opens&&c.closes?'<p>'+esc(hours)+'</p>':''}
   ${c.rating?'<p>التقييم '+esc(c.rating)+'</p>':''}
   ${c.phone?'<p>'+esc(c.phone)+'</p>':''}
   <a class="btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name+' '+c.district+' بغداد')}">ابحث عن التقييم والأوقات في Google</a></div>
-  <div class="card"><div class="big"><div><b id="min">—</b>دقيقة</div><div><b id="dist">—</b>كم</div></div><small id="note">حدّد موقعك لعرض الطريق.</small>
+  <div class="card"><div class="big" id="trip" hidden><div><b id="min">—</b>دقيقة</div><div><b id="dist">—</b>كم</div></div><small id="note">حدّد موقعك لعرض الطريق.</small>
   <button id="locateNow">حدّد موقعي لحساب الطريق</button><small>حساب الطريق يرسل نقطتي البداية والنهاية إلى OSRM.</small>
-  <a class="btn main" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lon}&travelmode=driving">الاتجاهات عبر خرائط Google</a></div>
-  <div class="card"><h2>تحليل المنطقة</h2>
+</div>
+  <details class="card"><summary>تحليل المنطقة والضغط المتوقع</summary>
   ${meter('الضغط المتوقع: '+level,c.pressure,'#e8912d','مقارنة بباقي العيادات')}
   ${meter('سهولة الوصول',c.access,'#16864a',c.access+'% من السكان القريبين')}
   ${meter('تنوع الخدمات حولها',c.services,'#3b6fd8','مقارنة بباقي العيادات')}
   <p>نحو ${c.residents===null?'—':c.residents.toLocaleString('en')} نسمة في نطاقها${c.same===null?'':`<br>${c.same} عيادة بنفس الاختصاص ضمن 3 كم`}</p>
-  <small>تقديرات من بيانات السكان وليست عدد المراجعين الفعلي.</small></div>`;
+  <small>تقديرات من بيانات السكان وليست عدد المراجعين الفعلي.</small></details>`;
   $('back').onclick=()=>closeDetails();
   $('showPoint').onclick=()=>switchView('both');
   $('locateNow').onclick=()=>me?showRoute():$('gps').click();
@@ -181,13 +202,15 @@ async function showRoute(){
   const id=++job;
   if(route){route.remove();route=null}
   if(!me||!current)return;
-  $('min').textContent=$('dist').textContent='—';$('note').textContent='يتم حساب الطريق...';
+  $('trip').hidden=true;$('note').textContent='يتم حساب الطريق...';
   try{
     const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${me.lng},${me.lat};${current.lon},${current.lat}?overview=full&geometries=geojson`,{signal:AbortSignal.timeout(10000)});
     const r=(await res.json()).routes[0];
     if(id!==job)return;
+    if(document.body.dataset.view==="list")switchView("both");
     route=L.geoJSON(r.geometry,{style:{color:'#00776f',weight:6},interactive:false}).addTo(map);
     map.fitBounds(route.getBounds(),{padding:[40,40]});
+    $('trip').hidden=false;
     $('min').textContent=Math.max(1,Math.round(r.duration/60));$('dist').textContent=(r.distance/1000).toFixed(1);
     $('note').textContent='وقت تقديري بدون زحام. للزحام اضغط الزر أدناه.';
   }catch(e){
@@ -201,7 +224,7 @@ function locate(p){
   if(current){
     ++job;
     if(route){route.remove();route=null}
-    $('min').textContent=$('dist').textContent='—';
+    $('trip').hidden=true;
     $('locateNow').textContent='احسب الطريق';
     $('note').textContent='المسافة المباشرة '+km(current).toFixed(1)+' كم';
   }
@@ -224,6 +247,10 @@ $('reset').onclick=()=>{
   refresh();map.setView([33.315,44.366],12);
 };
 const initial=__INITIAL__;
+if(initial?.[0]==='filters'){
+  $('dist_f').value=initial[1]||'';
+  $('spec').value=initial[2]||'';
+}
 if(initial?.[0]==='district')$('dist_f').value=initial[1];
 if(initial?.[0]==='spec')$('spec').value=initial[1];
 refresh();

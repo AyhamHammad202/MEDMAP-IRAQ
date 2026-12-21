@@ -21,12 +21,19 @@ def render():
     arrived = frame.simulated_arrivals.sum()
     completed = frame.simulated_completions.sum()
     avg = frame.simulated_waiting_time.mean()
+    if arrived:
+        rate = completed/arrived
+        st.html(f"""<div class="story">
+        <strong>{completed:,} of {arrived:,} visits completed</strong>
+        <div class="story-track"><i style="width:{min(rate*100,100):.2f}%"></i></div>
+        <div class="track-label"><b>{rate:.1%} completed</b><span>{arrived-completed:,} incomplete at the end of the simulation</span></div>
+        </div>""")
     with st.container(key="kpis"):
-        cols = st.columns(4)
-        cols[0].metric("Arrivals", f"{arrived:,}")
-        cols[1].metric("Completed visits", f"{completed:,}")
-        cols[2].metric("Completion rate", f"{completed/arrived:.1%}" if arrived else "—")
-        cols[3].metric("Mean wait", f"{avg:.1f} min", help="Simple average of the selected clinics’ simulated waiting times.")
+        cols = st.columns(3 if len(frame)>1 else 1)
+        cols[0].metric("Mean wait", f"{avg:.1f} min", help="Each clinic has equal weight.")
+    if len(frame)>1:
+        cols[1].metric("Shortest wait", f"{frame.simulated_waiting_time.min():.1f} min")
+        cols[2].metric("Longest wait", f"{frame.simulated_waiting_time.max():.1f} min")
     st.caption(f"{len(frame)} clinics selected. Each clinic has equal weight in the mean wait." if len(frame)>1 else "One clinic selected.")
     if len(frame)>1:
         st.subheader("Arrivals and completed visits")

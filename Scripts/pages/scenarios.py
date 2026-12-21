@@ -273,6 +273,13 @@ def render() -> None:
                       f"{result.kpis['open_clinics']:,} open clinics"
                       + (f" · {result.closed_count} closed" if result.closed_count else "")
                       + (f" · {result.added_count} relief clinics added" if result.added_count else ""))
+    minutes = result.kpis["avg_total"]
+    change = minutes - base.kpis["avg_total"]
+    comparison = ("About the same as a normal day" if abs(change) < 0.05
+                  else f"{abs(change):.1f} min {'longer' if change > 0 else 'shorter'} than a normal day")
+    st.html(f"""<div class="story"><strong>{minutes:.1f} min for travel and waiting</strong>
+    <p>{comparison}. This estimate combines {result.kpis['avg_travel']:.1f} min of travel
+    and {result.kpis['avg_wait']:.1f} min of waiting, before treatment.</p></div>""")
     with st.container(key="kpis"):
         _metrics(result, base)
     with st.container(border=True):

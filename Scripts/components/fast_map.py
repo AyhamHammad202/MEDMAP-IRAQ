@@ -1,8 +1,7 @@
 """The interactive Arabic clinic map shown on the Clinic Map page.
 
 The page layout lives in fast_map.html. This module fills it with the project's
-clinic inventory and the indicators from components.atlas import map_head
-from utils.clinic_analysis.
+clinic inventory and the indicators from utils.clinic_analysis.
 """
 from __future__ import annotations
 
