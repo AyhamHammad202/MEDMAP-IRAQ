@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar"><head><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MEDMAP IRAQ</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;display:flex;height:100vh;border-radius:14px;overflow:hidden;font:15px/1.7 "Segoe UI",Tahoma,sans-serif;color:#24304a;background:#f4f6fb}
+#map{flex:1}aside{width:390px;overflow:auto;padding:16px;direction:rtl}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px #2430400f}
+h1{font-size:19px;margin:0 0 4px}h2{font-size:17px;margin:0}small{color:#69748c}
+input,select,button,a.btn{width:100%;padding:10px;border-radius:10px;border:1px solid #d5dbea;background:#fff;font:inherit;margin-top:8px;cursor:pointer;display:block;text-align:center;text-decoration:none;color:inherit}
+a.main{background:#1a73e8;color:#fff;border:0;font-weight:700}
+.big{display:flex;gap:10px;text-align:center}.big div{flex:1;background:#eef3ff;border-radius:12px;padding:8px}.big b{display:block;font-size:24px}
+.bar{height:8px;background:#e8ebf3;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%}
+.tag{display:inline-block;padding:2px 10px;border-radius:20px;background:#eef0f5;margin-top:6px}
+@media(max-width:760px){body{flex-direction:column}#map{flex:none;height:55vh}aside{width:100%;flex:1}}
+</style></head><body>
+<div id="map"></div>
+<aside>
+<div class="card"><h1>عيادات بغداد</h1><small>حالة طارئة؟ اتصل بالإسعاف 122.</small>
+<button id="gps">📍 حدّد موقعي</button><small id="msg">أو انقر على الخريطة، ويمكنك سحب العلامة.</small>
+<input id="q" type="search" placeholder="🔎 ابحث باسم العيادة"><select id="dist_f"><option value="">كل المناطق</option></select><select id="spec"><option value="">كل الاختصاصات</option></select><select id="mode"><option value="">لون النقاط: موحّد</option><option value="p">لون النقاط: حسب الضغط المتوقع</option></select><small id="count"></small><div id="near"></div></div>
+<div id="panel"><div class="card">اضغط على أي عيادة لعرض تحليلها.</div></div>
+</aside>
+<script>
+const D=__DATA__, $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const map=L.map('map',{preferCanvas:true}).setView([33.315,44.366],12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const dots=L.layerGroup().addTo(map);
+let me=null,pin=null,route=null,current=null,job=0;
+
+function km(c){const r=Math.PI/180,x=(c.lon-me.lng)*r*Math.cos((c.lat+me.lat)*r/2),y=(c.lat-me.lat)*r;return Math.hypot(x,y)*6371}
+function shown(){const q=$('q').value.trim().toLowerCase();return D.filter(c=>(!$('spec').value||c.spec===$('spec').value)&&(!$('dist_f').value||c.district===$('dist_f').value)&&(!q||c.name.toLowerCase().includes(q)))}
+function dotColor(c){if(!$('mode').value)return'#d93a49';return c.pressure===null?'#8a93a8':c.pressure>=67?'#d93a49':c.pressure>=33?'#e8912d':'#16864a'}
+function listing(){
+  const l=shown();
+  $('count').textContent=l.length?l.length+' عيادة'+($('mode').value?' — أحمر: مرتفع، برتقالي: متوسط، أخضر: منخفض':''):'لا توجد عيادة مطابقة.';
+}
+function refresh(){
+  draw();nearest();listing();
+  const l=shown();
+  if(l.length&&($('q').value||$('dist_f').value))map.fitBounds(l.map(c=>[c.lat,c.lon]),{maxZoom:15,padding:[30,30]});
+}
+function draw(){
+  dots.clearLayers();
+  shown().forEach(c=>L.circleMarker([c.lat,c.lon],{radius:6,color:'#fff',weight:1.5,fillColor:dotColor(c),fillOpacity:1,bubblingMouseEvents:false})
+    .bindTooltip(esc(c.name)).on('click',()=>select(c)).addTo(dots));
+}
+function nearest(){
+  $('near').innerHTML='';
+  const q=$('q').value.trim();
+  if(!me&&!q)return;
+  $('near').innerHTML=me?'<small>الأقرب إليك (مسافة مستقيمة):</small>':'<small>نتائج البحث:</small>';
+  shown().sort((a,b)=>me?km(a)-km(b):0).slice(0,me?3:6).forEach(c=>{
+    const b=document.createElement('button');
+    b.textContent=c.name+(me?' — '+km(c).toFixed(1)+' كم':'');b.onclick=()=>select(c);$('near').append(b);
+  });
+}
+function status(c){
+  if(!c.opens||!c.closes)return['أوقات العمل غير متوفرة','#69748c','غير متوفرة'];
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const min=t=>{const[h,m]=t.split(':');return h*60+ +(m||0)};
+  const now=p.hour*60+ +p.minute,a=min(c.opens),z=min(c.closes);
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];let day=days.indexOf(p.weekday);
+  let open=a<z?now>=a&&now<z:now>=a||now<z;
+  if(a>z&&now<z)day=(day+6)%7;
+  if(c.closed_days.includes(days[day]))open=false;
+  return[open?'● مفتوحة الآن':'● مغلقة الآن',open?'#16864a':'#c62f3b',c.opens+' – '+c.closes];
+}
+function meter(label,value,color,note){
+  return value===null?'':`<p style="margin:10px 0 2px">${label} <small>${note}</small></p><div class="bar"><i style="width:${value}%;background:${color}"></i></div>`;
+}
+function select(c){
+  current=c;
+  const[text,color,hours]=status(c);
+  const level=c.pressure===null?'':c.pressure>=67?'مرتفع':c.pressure>=33?'متوسط':'منخفض';
+  $('panel').innerHTML=`<div class="card"><h2>${esc(c.name)}</h2><small>${esc(c.spec||'الاختصاص غير مسجل')} · ${esc(c.district)}</small><br>
+  <span class="tag" style="color:${color}">${text}</span>
+  <p>🕒 أوقات العمل: ${esc(hours)}<br>⭐ التقييم: ${esc(c.rating||'غير متوفر')}${c.phone?'<br>📞 '+esc(c.phone):''}</p>
+  <a class="btn" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name+' '+c.district+' بغداد')}">ابحث عن التقييم والأوقات في Google</a></div>
+  <div class="card"><div class="big"><div><b id="min">—</b>دقيقة</div><div><b id="dist">—</b>كم</div></div><small id="note">حدّد موقعك لعرض الطريق.</small>
+  <a class="btn main" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lon}&travelmode=driving">🚗 مسار الوصول للعيادة (مع الزحام)</a></div>
+  <div class="card"><h2>تحليل المنطقة</h2>
+  ${meter('الضغط المتوقع: '+level,c.pressure,'#e8912d','مقارنة بباقي العيادات')}
+  ${meter('سهولة الوصول',c.access,'#16864a',c.access+'% من السكان القريبين')}
+  ${meter('تنوع الخدمات حولها',c.services,'#3b6fd8','مقارنة بباقي العيادات')}
+  <p>👥 نحو ${c.residents===null?'—':c.residents.toLocaleString('en')} نسمة في نطاقها${c.same===null?'':`<br>🏥 ${c.same} عيادة بنفس الاختصاص ضمن 3 كم`}</p>
+  <small>تقديرات من بيانات السكان وليست عدد المراجعين الفعلي.</small></div>`;
+  map.panTo([c.lat,c.lon]);
+  showRoute();
+}
+async function showRoute(){
+  const id=++job;
+  if(route){route.remove();route=null}
+  if(!me||!current)return;
+  $('min').textContent=$('dist').textContent='—';$('note').textContent='يتم حساب الطريق...';
+  try{
+    const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${me.lng},${me.lat};${current.lon},${current.lat}?overview=full&geometries=geojson`,{signal:AbortSignal.timeout(10000)});
+    const r=(await res.json()).routes[0];
+    if(id!==job)return;
+    route=L.geoJSON(r.geometry,{style:{color:'#1a73e8',weight:6},interactive:false}).addTo(map);
+    map.fitBounds(route.getBounds(),{padding:[40,40]});
+    $('min').textContent=Math.max(1,Math.round(r.duration/60));$('dist').textContent=(r.distance/1000).toFixed(1);
+    $('note').textContent='وقت تقديري بدون زحام. للزحام اضغط الزر أدناه.';
+  }catch(e){
+    if(id===job)$('note').textContent='تعذّر رسم الطريق هنا. استخدم زر خرائط Google أدناه.';
+  }
+}
+function locate(p){
+  me=L.latLng(p);
+  if(!pin){pin=L.marker(me,{draggable:true}).bindTooltip('موقعك').addTo(map);pin.on('dragend',()=>locate(pin.getLatLng()))}
+  pin.setLatLng(me);nearest();showRoute();
+}
+$('gps').onclick=()=>{
+  $('msg').textContent='جاري تحديد موقعك...';
+  navigator.geolocation.getCurrentPosition(p=>{
+    locate([p.coords.latitude,p.coords.longitude]);map.setView(me,14);
+    $('msg').textContent=`الدقة ±${Math.round(p.coords.accuracy)} متر. إذا كانت العلامة خاطئة فاسحبها.`;
+  },()=>$('msg').textContent='تعذّر تحديد الموقع. انقر على الخريطة.',{enableHighAccuracy:true,timeout:15000});
+};
+map.on('click',e=>locate(e.latlng));
+[...new Set(D.map(c=>c.spec).filter(Boolean))].sort().forEach(s=>$('spec').add(new Option(s,s)));
+[...new Set(D.map(c=>c.district))].sort().forEach(s=>$('dist_f').add(new Option(s,s)));
+$('spec').onchange=$('dist_f').onchange=$('q').oninput=refresh;
+$('mode').onchange=()=>{draw();listing()};
+draw();listing();
+</script></body></html>

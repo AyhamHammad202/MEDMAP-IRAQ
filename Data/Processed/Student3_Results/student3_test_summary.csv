@@ -1,0 +1,6 @@
+﻿clinic_id,clinic_name,distance_km,district,evaluated_clinics,patients_arrived_simulated,patients_completed_simulated,reachable_clinics,routing_method,scenario,simulated_wait_min,specialty,status,test,total_time_min,travel_time_min
+1157668935,الدكتور عادل عبد الاله كريم,2.19,الكرادة,50,48,47,50,Road Network (OSMnx/NetworkX),Normal Day,3.22,طب الأطفال (طب الجملة العصبية),Success,normal,5.59,2.37
+2029833281,دافينشي,0.61,الكرادة,50,86,59,50,Road Network (OSMnx/NetworkX),Peak Demand (assumption),22.61,غير محدد,Success,peak_demand,23.49,0.88
+443982216,الدكتورة مريم ابراهيم نصار,1.55,الكرادة,50,108,81,50,Road Network (OSMnx/NetworkX),Dust Storm (assumption),37.22,إيكو القلب والشرايين,Success,dust_storm,39.43,2.21
+746977232,دكتور شهيد الحلي,1.8,الكرادة,50,68,60,50,Road Network (OSMnx/NetworkX),Normal Day,6.0,غير محدد,Success,center_closure,7.76,1.76
+-999999,MEDMAP Synthetic Test Center,0.0,Test Area,50,57,55,50,Road Network (OSMnx/NetworkX),Normal Day,0.0,غير محدد,Success,add_test_center,0.0,0.0

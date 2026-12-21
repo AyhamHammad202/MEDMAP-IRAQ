@@ -1,0 +1,4 @@
+﻿clinic_id,distance_km,district,name,patients_arrived_simulated,patients_completed_simulated,routing_method,scenario,sim_wait_time_min,specialty,total_time_min,travel_time_min
+1014504390,2.59,الكرادة,الدكتور محمد هشام عباس,64,64,Road Network (OSMnx/NetworkX),normal,2.57,الجراحة العامة والمنظارية,5.03,2.46
+2029833281,0.61,الكرادة,دافينشي,86,59,Road Network (OSMnx/NetworkX),peak_demand,22.61,غير محدد,23.49,0.88
+443982216,1.55,الكرادة,الدكتورة مريم ابراهيم نصار,108,81,Road Network (OSMnx/NetworkX),dust_storm,37.22,إيكو القلب والشرايين,39.43,2.21

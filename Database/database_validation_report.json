@@ -1,0 +1,32 @@
+{
+    "database": "C:\\Users\\dell\\Desktop\\2nd_year\\first_course\\MEDMAP_IRAQ\\Database\\medmap_iraq.sqlite",
+    "tables": {
+        "health_centers": 1087,
+        "road_nodes": 86429,
+        "road_edges": 235224,
+        "weather": 192,
+        "air_quality": 192,
+        "districts": 14
+    },
+    "population_raster": {
+        "file_name": "baghdad_population_clean.tif",
+        "crs": "EPSG:4326",
+        "width": 1350,
+        "height": 1127,
+        "resolution": "(0.00083333333, 0.00083333333)",
+        "bounds": "BoundingBox(left=43.844165771289994, bottom=32.83583353798999, right=44.96916576678999, top=33.77500020089999)",
+        "nodata": -99999.0,
+        "data_type": "float32"
+    },
+    "warnings": [],
+    "integrity_check": "ok",
+    "created_tables": [
+        "health_centers",
+        "road_nodes",
+        "road_edges",
+        "weather",
+        "air_quality",
+        "districts",
+        "population_raster_metadata"
+    ]
+}
